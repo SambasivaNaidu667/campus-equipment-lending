@@ -1,0 +1,703 @@
+{
+  "info": {
+    "name": "Campus Equipment Lending | Lab 02",
+    "description": "Run in order. The first request generates a unique email. Requests create persistent sample data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "deskId",
+      "value": ""
+    },
+    {
+      "key": "itemId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create desk",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/profiles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deskName\": \"Media Lab Lending Desk\",\n  \"email\": \"media.{{runId}}@example.org\",\n  \"equipmentSummary\": \"Cameras and tripods\",\n  \"supportedCategories\": [\n    \"Photography\",\n    \"Video\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('runId', String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test('Generated ID', () => pm.expect(data.id).to.be.above(0));",
+              "pm.collectionVariables.set('deskId', String(data.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List desks",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profiles",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('deskId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read desk",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profiles/{{deskId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('deskId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replace desk",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/profiles/{{deskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deskName\": \"Media Lab Lending Desk\",\n  \"email\": \"media.{{runId}}@example.org\",\n  \"equipmentSummary\": \"Video kits\",\n  \"supportedCategories\": [\n    \"Video\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('deskId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patch desk and preserve null email",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/profiles/{{deskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": null,\n  \"equipmentSummary\": \"Video kits and lights\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('deskId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));",
+              "pm.test('Null preserved', () => pm.expect(data.email).to.equal('media.' + pm.collectionVariables.get('runId') + '@example.org'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search desks by complete tag",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profiles/search?tag=vIdEo",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('deskId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Desk with no equipment",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings/by-owner/{{deskId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('Empty list', () => pm.expect(data.length).to.equal(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create camera",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/listings",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetName\": \"Camera CAM-014\",\n  \"description\": \"Mirrorless camera\",\n  \"categories\": [\n    \"Photography\"\n  ],\n  \"ownerId\": {{deskId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test('Generated ID', () => pm.expect(data.id).to.be.above(0));",
+              "pm.collectionVariables.set('itemId', String(data.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List equipment",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('itemId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read camera",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings/{{itemId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('itemId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replace camera",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/listings/{{itemId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetName\": \"Camera CAM-014\",\n  \"description\": \"4K camera\",\n  \"categories\": [\n    \"Video\"\n  ],\n  \"ownerId\": {{deskId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('itemId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patch camera and preserve null owner",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/listings/{{itemId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ownerId\": null,\n  \"description\": \"4K camera with tripod\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('itemId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));",
+              "pm.test('Null preserved', () => pm.expect(data.ownerId).to.equal(Number(pm.collectionVariables.get('deskId'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search equipment by complete tag",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings/search?tag=VIDEO",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('itemId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List equipment by desk",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings/by-owner/{{deskId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const expected = Number(pm.collectionVariables.get('itemId'));",
+              "pm.test('Expected ID', () => pm.expect(Array.isArray(data) ? data.some(x => x.id === expected) : data.id === expected).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate email",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/profiles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deskName\": \"Media Lab Lending Desk\",\n  \"email\": \"media.{{runId}}@example.org\",\n  \"equipmentSummary\": \"Cameras and tripods\",\n  \"supportedCategories\": [\n    \"Photography\",\n    \"Video\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mixed-case duplicate",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/profiles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deskName\": \"Media Lab Lending Desk\",\n  \"email\": \"MeDiA.{{runId}}@example.org\",\n  \"equipmentSummary\": \"Cameras and tripods\",\n  \"supportedCategories\": [\n    \"Photography\",\n    \"Video\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Null required field",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/listings",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetName\": \"Camera CAM-014\",\n  \"description\": \"Mirrorless camera\",\n  \"categories\": [\n    \"Photography\"\n  ],\n  \"ownerId\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Incomplete replacement",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/profiles/{{deskId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deskName\": \"Incomplete\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blank tag",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profiles/search?tag=%20",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing desk",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/profiles/999999999",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing item",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings/999999999",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown owner lookup",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/listings/by-owner/999999999",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create with unknown owner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/listings",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetName\": \"Camera CAM-014\",\n  \"description\": \"Mirrorless camera\",\n  \"categories\": [\n    \"Photography\"\n  ],\n  \"ownerId\": 999999999\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reassign to unknown owner",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/listings/{{itemId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ownerId\": 999999999\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
